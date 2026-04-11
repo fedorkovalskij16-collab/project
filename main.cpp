@@ -1,143 +1,148 @@
 #include <iostream>
-#include <windows.h>
+#include <windows.h> // Для Beep, Sleep и системных вызовов
 #include <ctime>
+#include <string>
+#include <vector>
+#include <algorithm>
 
 using namespace std;
 
-string notes[9] = {"F","G","A","B","C","D","E","F","G"};
+// Глобальные данные для работы программы
+string notes[] = { "E", "F", "G", "A", "B", "C", "D", "E", "F" };
+int freqBase[] = { 329, 349, 392, 440, 493, 523, 587, 659, 698 };
+int combo = 0;
 
-void playNote(int n) {
-    int freq[9] = {349,392,440,493,523,587,659,698,784};
-    Beep(freq[n], 300);
-}
+// Структура вопроса: объединяет графику, звук и логику
+struct Question {
+    int index;
+    int type; // 0 - чисто, 1 - диез (#), 2 - бемоль (b)
 
+    // Возвращает текстовое имя ноты для вариантов ответа
+    string getName() {
+        if (type == 1) { return notes[index] + "#"; }
+        if (type == 2) { return notes[index] + "b"; }
+        return notes[index];
+    }
 
-void title() {
+    // Рассчитывает частоту звука (математика равномерно темперированного строя)
+    int getFreq() {
+        if (type == 1) { return (int)(freqBase[index] * 1.05946); } // Повышение на полутон
+        if (type == 2) { return (int)(freqBase[index] / 1.05946); } // Понижение на полутон
+        return freqBase[index];
+    }
+};
+
+// Функция отрисовки начального экрана
+void mainMenu() {
     system("cls");
-    cout << "=====================================================\n";
-    cout << "                                                     \n";
-    cout << "                 MUZLO NAVAL                         \n";
-    cout << "                                                     \n";
-    cout << "=====================================================\n\n";
-
-    cout << "            B   R   B   R   P                       \n";
-    cout << "        Y                       A                  \n";
-    cout << "            M   I   P   A   T                       \n\n";
-
-    cout << "              NOTE TRAINER GAME                      \n\n";
-
-    cout << "          >>> PRESS ENTER TO START <<<               \n";
+    system("color 0B"); 
+    cout << "\n\n    ###########################################\n";
+    cout << "    #                                         #\n";
+    cout << "    #          MUZLO NAVAL:BRAINROT EDITION   #\n";
+    cout << "    #                                         #\n";
+    cout << "    ###########################################\n\n";
+    cout << "    >>> НАЖМИ [ENTER] ЧТОБЫ НАЧАТЬ <<<";
+    cin.ignore(cin.rdbuf()->in_avail());
+    cin.get();
+    system("color 0F");
 }
-void clef() {
-    cout << "            @@@\n";
-    cout << "           @   @\n";
-    cout << "          @     @\n";
-    cout << "           @   @\n";
-    cout << "            @@@\n";
-}
-void drawNote(int n) {
+
+// Функция отрисовки нотного стана (ASCII-графика)
+void drawFrame(Question q) {
     system("cls");
+    cout << "  [ COMBO: " << combo << " ]   [ 0 - ПОВТОР ЗВУКА ]\n";
+    cout << " ___________________________________________________\n\n";
 
-    cout << "=====================================================\n";
-    cout << "                   NOTE TRAINER                      \n";
-    cout << "=====================================================\n\n";
-
-    clef();
-    cout << "\n";
-
-    for(int i = 8; i >= 0; i--) {
-
-        bool isLine = (i % 2 == 0);
-        bool isNote = (i == n);
-
-        if(isNote) {
-            if(n >= 4) {
-                // ����� ����
-                if(isLine)
-                    cout << "----------|@@@-----------------------------\n";
-                else
-                    cout << "          |@@@                            \n";
+    for (int i = 10; i >= -2; i--) {
+        bool isLine = (i % 2 == 0 && i >= 0 && i <= 8);
+        for (int row = 0; row < 2; row++) {
+            string line = isLine ? "---------------------------------------------------" : "                                                   ";
+            if (i == q.index) {
+                if (q.type == 1) { line.replace(16, 2, "##"); } // Рисуем диез
+                if (q.type == 2) { line.replace(17, 1, "b"); }  // Рисуем бемоль
+                if (row == 0) { line.replace(20, 8, " /####\\ "); }
+                if (row == 1) { line.replace(20, 8, " \\####/ "); }
+            }
+            // Отрисовка штиля (палочки) по музыкальным правилам
+            if (q.index < 5) {
+                if (i > q.index && i <= q.index + 5 && row == 0) { line.replace(27, 1, "|"); }
             } else {
-                if(isLine)
-                    cout << "--------@@@|-------------------------------\n";
-                else
-                    cout << "        @@@|                              \n";
+                if (i < q.index && i >= q.index - 5 && row == 0) { line.replace(20, 1, "|"); }
+            }
+            cout << " " << line << endl;
+        }
+    }
+    cout << " ___________________________________________________\n";
+}
+
+// Основная логика игры
+void game() {
+    while (true) {
+        Question correct;
+        correct.index = rand() % 9;
+        correct.type = rand() % 3;
+
+        // Генерация 4 уникальных вариантов ответа
+        vector<string> options;
+        options.push_back(correct.getName());
+        while (options.size() < 4) {
+            int rIdx = rand() % 9;
+            int rType = rand() % 3;
+            string candidate = notes[rIdx];
+            if (rType == 1) candidate += "#";
+            if (rType == 2) candidate += "b";
+            if (find(options.begin(), options.end(), candidate) == options.end()) {
+                options.push_back(candidate);
             }
         }
-        else {
-            if(isLine)
-                cout << "-------------------------------------------\n";
-            else
-                cout << "                                           \n";
-        }
-    }
+        random_shuffle(options.begin(), options.end());
 
-    cout << "\n";
-}
-void generateOptions(int correct, int opt[4]) {
-    opt[0] = correct;
+        // Цикл ожидания ответа на одну ноту
+        while (true) {
+            drawFrame(correct);
+            Beep(correct.getFreq(), 2000); // Тягучий звук на 2 секунды
 
-    for(int i = 1; i < 4; i++) {
-        int r;
-        bool ok;
-        do {
-            ok = true;
-            r = rand() % 9;
-            for(int j = 0; j < i; j++)
-                if(opt[j] == r) ok = false;
-        } while(!ok);
+            cout << "\n  КАКАЯ ЭТО НОТА?\n\n";
+            for (int i = 0; i < 4; i++) {
+                cout << "  (" << i + 1 << ") " << options[i] << "    ";
+            }
+            cout << "\n\n  Выбор: ";
 
-        opt[i] = r;
-    }
+            string input;
+            cin >> input;
+            if (input == "0") continue; // Повтор звука
 
-    for(int i = 0; i < 4; i++) {
-        int j = rand() % 4;
-        swap(opt[i], opt[j]);
-    }
-}
-void game() {
-    int answer;
+            int choice = atoi(input.c_str()); // Безопасное приведение к числу
+            if (choice < 1 || choice > 4) continue;
 
-    while(true) {
-        int correct = rand() % 9;
-
-        drawNote(correct);
-        playNote(correct);
-
-        int opt[4];
-        generateOptions(correct, opt);
-
-        cout << "WHAT NOTE IS THIS?\n\n";
-
-        for(int i = 0; i < 4; i++) {
-            cout << "   " << i+1 << ") " << notes[opt[i]] << "   ";
-        }
-
-        cout << "\n\nCHOOSE (1-4): ";
-        cin >> answer;
-
-        if(opt[answer-1] == correct) {
-            cout << "\nCORRECT!\n";
-            Beep(900,200);
-            Sleep(800);
-        } else {
-            cout << "\nWRONG!\n";
-            Beep(200,500);
-            Sleep(1200);
-            return;
+            if (options[choice - 1] == correct.getName()) {
+                combo++;
+                system("color 2F");
+                cout << "\n  [ КРАСАВА! ]";
+                Beep(1200, 200);
+                Sleep(500);
+                system("color 0F");
+                break; // Переход к следующей ноте
+            } else {
+                system("color 4F");
+                cout << "\n  [ ЛОХ! ] Это была " << correct.getName();
+                Beep(150, 1000); // Низкий звук ошибки
+                Sleep(1500);
+                combo = 0; // Сброс счета
+                system("color 0F");
+                break; // Продолжение игры
+            }
         }
     }
 }
 
 int main() {
-    srand(time(0));
-
-    while(true) {
-        title();
-        cin.get();
-
-        game();
-    }
-
+    setlocale(LC_ALL, "Russian");
+    srand(static_cast<unsigned>(time(0))); // Инициализация ГСЧ
+    
+    mainMenu(); 
+    game();     
+    
     return 0;
 }
+
